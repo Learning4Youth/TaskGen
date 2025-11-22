@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getTaskGenTheme } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
 
 export default function LoginPage() {
@@ -8,51 +9,64 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [darkMode, setDarkMode] = useState(true);
-  const [hoveredTheme, setHoveredTheme] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  const theme = getTaskGenTheme(darkMode);
+
+  useEffect(() => {
+    setIsMounted(true);
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      setDarkMode(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('theme', darkMode ? 'dark' : 'light');
+    }
+  }, [darkMode, isMounted]);
 
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError('');
-  setIsLoading(true);
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
 
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      console.error('Login error:', error);
-      setError('Invalid email or password');
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      
+      if (error) {
+        console.error('Login error:', error);
+        setError('Invalid email or password');
+        setIsLoading(false);
+        return;
+      }
+      
+      console.log('Login successful!');
+      window.location.href = '/HomePage';
+    } catch (err) {
+      console.error('Catch error:', err);
+      setError('Login failed');
       setIsLoading(false);
-      return;
     }
-
-    console.log('Login successful!');
-    window.location.href = '/HomePage';
-  } catch (err) {
-    console.error('Catch error:', err);
-    setError('Login failed');
-    setIsLoading(false);
-  }
-};
+  };
 
   return (
-    <div className={`min-h-screen transition-colors duration-700 ${darkMode ? 'bg-orange-500' : 'bg-gray-50'} flex items-center justify-center`}>
-      <div className="absolute top-8 right-8">
+    <div className={`min-h-screen transition-colors duration-500 ${theme.pageBg} flex items-center justify-center p-4`}>
+      
+      {/* Theme Toggle */}
+      <div className="absolute top-6 right-6">
         <button
           onClick={() => setDarkMode(!darkMode)}
-          onMouseEnter={() => setHoveredTheme(true)}
-          onMouseLeave={() => setHoveredTheme(false)}
-          className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-            darkMode 
-              ? hoveredTheme ? 'text-white' : 'text-black'
-              : hoveredTheme ? 'text-orange-500' : 'text-black'
-          }`}
+          className={`p-3 rounded-xl transition-all duration-300 ${theme.themeToggleBtn}`}
+          aria-label="Toggle theme"
         >
           {darkMode ? (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -64,82 +78,127 @@ export default function LoginPage() {
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
           ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           )}
         </button>
       </div>
 
-      <div className="w-full max-w-md px-8">
-        <div className="text-center mb-12">
-          <h1 className={`text-6xl font-light mb-4 tracking-tight ${darkMode ? 'text-black' : 'text-black'}`}>
-            SocialGen
+      <div className="w-full max-w-md">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 ${
+            darkMode 
+              ? 'bg-white shadow-lg' 
+              : 'bg-blue-600 shadow-lg'
+          }`}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={darkMode ? '#2563eb' : 'white'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path>
+            </svg>
+          </div>
+          <h1 className={`text-4xl font-bold mb-2 ${darkMode ? 'text-white' : theme.textPrimary}`}>
+            TaskGen
           </h1>
-          <p className={`text-lg ${darkMode ? 'text-black' : 'text-gray-600'}`}>
-            AI-Powered Content Generator
+          <p className={`text-base ${darkMode ? 'text-white' : theme.textSecondary}`}>
+            AI-Powered Task Management
           </p>
         </div>
 
-        <div className={`rounded-2xl p-8 border-2 ${darkMode ? 'bg-orange-500 border-black' : 'bg-white border-black'}`}>
-          <form onSubmit={handleLogin} className="space-y-6">
+        {/* Login Card */}
+        <div className={`rounded-2xl p-8 backdrop-blur-sm transition-all duration-300 ${theme.cardBg} ${theme.border} shadow-xl`}>
+          <div className="space-y-5">
+            {/* Email Input */}
             <div>
-              <label className={`block mb-2 text-sm font-medium ${darkMode ? 'text-black' : 'text-gray-700'}`}>
-                Email
+              <label className={`block mb-2 text-sm font-medium ${theme.textSecondary}`}>
+                Email Address
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
                 placeholder="your.email@company.com"
-                className={`w-full px-4 py-3 rounded-xl transition-all border-2 ${
-                  darkMode 
-                    ? `bg-orange-400 ${email.trim() ? 'border-white text-white' : 'border-black text-black'} focus:border-white focus:text-white placeholder-gray-600` 
-                    : 'bg-white border-black text-black focus:border-orange-500 placeholder-gray-400'
-                } focus:outline-none`}
+                className={`w-full px-4 py-3 rounded-xl transition-all duration-200 ${theme.inputBg} ${theme.border} ${theme.textPrimary} ${theme.placeholder} ${theme.focusBorder} focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
               />
             </div>
 
+            {/* Password Input */}
             <div>
-              <label className={`block mb-2 text-sm font-medium ${darkMode ? 'text-black' : 'text-gray-700'}`}>
+              <label className={`block mb-2 text-sm font-medium ${theme.textSecondary}`}>
                 Password
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                required
                 placeholder="••••••••"
-                className={`w-full px-4 py-3 rounded-xl transition-all border-2 ${
-                  darkMode 
-                    ? `bg-orange-400 ${password ? 'border-white text-white' : 'border-black text-black'} focus:border-white focus:text-white placeholder-gray-600` 
-                    : 'bg-white border-black text-black focus:border-orange-500 placeholder-gray-400'
-                } focus:outline-none`}
+                className={`w-full px-4 py-3 rounded-xl transition-all duration-200 ${theme.inputBg} ${theme.border} ${theme.textPrimary} ${theme.placeholder} ${theme.focusBorder} focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
               />
             </div>
 
+            {/* Error Message */}
             {error && (
-              <div className={`p-3 rounded-xl ${darkMode ? 'bg-red-500/20 text-red-900' : 'bg-red-50 text-red-600'} text-sm`}>
-                {error}
+              <div className={`p-3 rounded-xl flex items-center gap-2 ${
+                darkMode 
+                  ? 'bg-red-50 border border-red-300 text-red-700' 
+                  : 'bg-red-50 border border-red-200 text-red-600'
+              }`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span className="text-sm">{error}</span>
               </div>
             )}
 
+            {/* Submit Button */}
             <button
-              type="submit"
+              onClick={handleLogin}
               disabled={isLoading}
-              className={`w-full py-4 rounded-xl font-medium transition-all ${
-                darkMode
-                  ? 'bg-black text-white hover:bg-zinc-800'
-                  : 'bg-orange-500 text-white hover:bg-orange-600'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`w-full py-3.5 rounded-xl font-semibold transition-all duration-200 shadow-lg ${theme.primaryBtn} disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none`}
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+                  </svg>
+                  Signing in...
+                </span>
+              ) : (
+                'Sign In'
+              )}
             </button>
-          </form>
 
-          <div className={`mt-6 text-center text-sm ${darkMode ? 'text-black' : 'text-gray-600'}`}>
-            Team members only • Contact admin for access
+            {/* Forgot Password */}
+            <div className="text-center">
+              <button
+                type="button"
+                className={`text-sm font-medium transition-colors ${
+                  darkMode 
+                    ? 'text-blue-700 hover:text-blue-800' 
+                    : 'text-blue-600 hover:text-blue-700'
+                }`}
+              >
+                Forgot password?
+              </button>
+            </div>
+          </div>
+
+          {/* Footer Note */}
+          <div className={`mt-6 pt-6 border-t text-center text-sm ${
+            darkMode 
+              ? 'border-blue-200 text-blue-700' 
+              : 'border-blue-200 text-blue-600'
+          }`}>
+            <div className="flex items-center justify-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Team members only • Contact admin for access
+            </div>
           </div>
         </div>
       </div>
